@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scanner Production</title>
+    <style>
+        body { 
+            font-family: sans-serif; 
+            background-color: #f0f2f5; 
+            padding: 20px; 
+            display: block !important;
+        }
+        .container { max-width: 500px; margin: auto; }
+        .card { 
+            background: white; 
+            padding: 20px; 
+            border-radius: 10px; 
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1); 
+            margin-bottom: 20px;
+        }
+        .btn { 
+            display: block;
+            width: 100%; 
+            padding: 15px; 
+            background: #1a73e8; 
+            color: white; 
+            border: none; 
+            border-radius: 5px; 
+            font-size: 16px; 
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .btn-grey { background: #5f6368; }
+        .btn-test { background: #d93025; }
+        .grid { display: flex; gap: 10px; margin: 10px 0; }
+        .m-btn { flex: 1; padding: 10px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+        .active { background: #e8f0fe; border-color: #1a73e8; color: #1a73e8; font-weight: bold; }
+        #status { color: green; font-weight: bold; margin-bottom: 10px; }
+        #log-box { background: #000; color: #0f0; padding: 10px; font-family: monospace; font-size: 11px; margin-top: 20px; border-radius: 5px; min-height: 50px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="card">
+            <button class="btn btn-test" onclick="alert('LE JAVASCRIPT FONCTIONNE !')">1. TESTER LE NAVIGATEUR</button>
+            <hr>
+            <h1 style="font-size: 20px;">⚙️ Système de Production</h1>
+            <div id="status">L'interface est chargée.</div>
+        </div>
+
+        <div class="card">
+            <label><b>CHOIX MACHINE :</b></label>
+            <div class="grid">
+                <button id="m1" class="m-btn active" onclick="selM('LAR2','m1')">LAR2</button>
+                <button id="m2" class="m-btn" onclick="selM('LAC2','m2')">LAC2</button>
+                <button id="m3" class="m-btn" onclick="selM('LAR3','m3')">LAR3</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div id="step-info" style="margin-bottom: 15px; font-weight: bold;">Étape : COMPOSANT</div>
+            <button class="btn" onclick="openCam()">📷 LANCER SCANNER</button>
+            <button class="btn btn-grey" onclick="forceInput()">⌨️ SAISIE MANUELLE</button>
+        </div>
+
+        <div id="video-div" style="display:none;" class="card">
+            <video id="video" style="width:100%; border-radius: 5px;"></video>
+        </div>
+
+        <div id="log-box">Console : Prêt.</div>
+    </div>
+
+    <script>
+        let machine = "LAR2";
+        let step = 1;
+
+        function log(msg) {
+            document.getElementById('log-box').innerHTML += "<br>> " + msg;
+        }
+
+        function selM(name, id) {
+            machine = name;
+            document.querySelectorAll('.m-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            log("Machine : " + name);
+        }
+
+        function forceInput() {
+            let val = prompt("Saisir la valeur :");
+            if(val) {
+                log("Reçu : " + val);
+                if(step < 3) {
+                    step++;
+                    const labels = ["", "COMPOSANT", "RÉFÉRENCE", "SÉRIE"];
+                    document.getElementById('step-info').innerText = "Étape : " + labels[step];
+                } else {
+                    alert("Scan complet pour " + machine + " !");
+                    step = 1;
+                    document.getElementById('step-info').innerText = "Étape : COMPOSANT";
+                }
+            }
+        }
+
+        function openCam() {
+            log("Tentative d'ouverture caméra...");
+            const vDiv = document.getElementById('video-div');
+            vDiv.style.display = "block";
+            
+            if (typeof ZXing === 'undefined') {
+                log("Chargement du moteur...");
+                let s = document.createElement('script');
+                s.src = "https://unpkg.com/@zxing/library@latest";
+                s.onload = () => {
+                    log("Moteur chargé. Initialisation...");
+                    const codeReader = new ZXing.BrowserMultiFormatReader();
+                    codeReader.decodeFromVideoDevice(undefined, 'video', (result) => {
+                        if (result) {
+                            log("Scan : " + result.text);
+                            forceInput();
+                        }
+                    });
+                };
+                document.head.appendChild(s);
+            }
+        }
+    </script>
+</body>
+</html>
